@@ -29,6 +29,10 @@
     participantName.textContent = name ? `Username: ${name}` : "";
     participantName.hidden = !name;
   }
+  function randomUsername() {
+    const bytes = crypto.getRandomValues(new Uint8Array(6));
+    return "Tractor-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
   function localAction(action, name, answer) {
     const data = JSON.parse(localStorage.getItem(demoKey) || '{"sessions":{}}');
     let s = data.sessions[token];
@@ -98,13 +102,26 @@
   function intro() {
     screen = "intro";
     showUsername(null);
-    app.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">A hands-on classroom study</div><h1>Better manuals.<br>Better moments.</h1><p class="lead">Step into the shoes of a 6M 140 owner and help us understand how quickly you can find the information you need.</p><div class="steps"><span class="chip">01 &nbsp; Large manual</span><span class="chip">02 &nbsp; Small manual</span><span class="chip">⏱ &nbsp; 2 min each</span></div><form id="join"><label class="form-label username-label" for="username">Enter an anonymous username</label><div class="username-field"><span class="username-arrow" aria-hidden="true">→</span><input id="username" maxlength="24" minlength="3" required autocomplete="off" placeholder="e.g. GreenTractor7"></div><p class="hint">Use a unique nickname. Please don't include your name or other identifying details.</p><p class="error" id="error" role="alert"></p><button class="button" type="submit">Let's get started &nbsp; →</button></form></div><div class="hero-art"><div class="art-content"><span class="tractor" aria-hidden="true">🚜</span><p>6M Tractor OM Comparison Survey</p></div><div class="art-badge">A little curiosity goes a long way. ↗</div></div></section>`;
+    app.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">A hands-on classroom study</div><h1>Better manuals.<br>Better moments.</h1><p class="lead">Step into the shoes of a 6M 140 owner and help us understand how quickly you can find the information you need.</p><div class="steps"><span class="chip">01 &nbsp; Large manual</span><span class="chip">02 &nbsp; Small manual</span><span class="chip">⏱ &nbsp; 2 min each</span></div><form id="join"><p class="form-label username-label">Your username is assigned automatically.</p><p class="hint">It will appear at the top of the survey and be linked to your results.</p><p class="error" id="error" role="alert"></p><button class="button" type="submit">Let's get started &nbsp; →</button></form></div><div class="hero-art"><div class="art-content"><span class="tractor" aria-hidden="true">🚜</span><p>6M Tractor OM Comparison Survey</p></div><div class="art-badge">A little curiosity goes a long way. ↗</div></div></section>`;
     document.getElementById("join").onsubmit = async event => {
       event.preventDefault();
-      const name = document.getElementById("username").value.trim();
-      if (!/^[a-zA-Z0-9_-]{3,24}$/.test(name)) { showError("Use 3–24 letters, numbers, underscores, or hyphens."); return; }
-      token = crypto.randomUUID();
-      await run(async () => { state = await action("join", name); localStorage.setItem(storageKey, token); localStorage.setItem(usernameKey, name); showUsername(name); scenario(); });
+      await run(async () => {
+        let name;
+        for (let attempt = 0; attempt < 5; attempt++) {
+          name = randomUsername();
+          token = crypto.randomUUID();
+          try {
+            state = await action("join", name);
+            break;
+          } catch (error) {
+            if (error.message !== "That username is already in use. Please choose another." || attempt === 4) throw error;
+          }
+        }
+        localStorage.setItem(storageKey, token);
+        localStorage.setItem(usernameKey, name);
+        showUsername(name);
+        scenario();
+      });
     };
   }
   function scenario() {
@@ -207,7 +224,7 @@
       document.getElementById("retry").onclick = resume;
       resume();
     } else {
-      app.innerHTML = `<section class="panel"><h2>Resume your study</h2><p class="hint">Enter your anonymous username again to display it while you resume on this device.</p><form id="restore-name"><label class="form-label username-label" for="username">Enter your anonymous username</label><input id="username" minlength="3" maxlength="24" required autocomplete="off"><p class="error" id="error" role="alert"></p><button class="button" type="submit">Continue</button></form></section>`;
+      app.innerHTML = `<section class="panel"><h2>Resume your study</h2><p class="hint">Enter your previous username to display it while you resume on this device.</p><form id="restore-name"><label class="form-label username-label" for="username">Enter your previous username</label><input id="username" minlength="3" maxlength="24" required autocomplete="off"><p class="error" id="error" role="alert"></p><button class="button" type="submit">Continue</button></form></section>`;
       document.getElementById("restore-name").onsubmit = event => {
         event.preventDefault();
         const name = document.getElementById("username").value.trim();
