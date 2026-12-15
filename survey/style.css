@@ -15,5 +15,6 @@
 .farmhouse{position:absolute;left:9%;bottom:47%;width:11%;height:13%;background:#c94c3a;border:3px solid #fff}.farmhouse:before{content:'';position:absolute;left:-18%;right:-18%;top:-70%;height:72%;background:#77382e;clip-path:polygon(50% 0,100% 100%,0 100%)}.farmhouse:after{content:'';position:absolute;left:38%;bottom:0;width:24%;height:55%;background:#fff}
 .topbar{position:sticky;top:0;z-index:10}.participant-name{font-weight:700;color:var(--green);font-size:clamp(12px,2.2vw,16px);text-align:right;overflow-wrap:anywhere;max-width:60%}
 .username-label{font-size:28px}
-.uncomfortable .sweat{display:none}.seat-bubble{font-size:clamp(20px,3vw,30px)}
+.driver .sweat{display:none}.seat-bubble,.buy-bubble,.click-bubble,.dark-bubble{font-size:clamp(16px,2.4vw,25px);padding:.25em .5em}.buy-bubble{left:35%;top:-25%}.seat-bubble{left:25%;top:-10%;opacity:1;animation:none}.click-bubble,.dark-bubble{left:60%;top:-10%}
+.walker-question,.rear-question{position:absolute;left:45%;top:-20%;padding:0 .25em;border-radius:8px;background:#fff;color:var(--green);font:800 clamp(16px,2.4vw,25px) "Space Grotesk",sans-serif}
 .animation-panel>.result-grid{margin:0 0 16px}.animation-panel>.result-grid .metric{padding:12px 16px}.animation-panel>.result-grid .metric strong{font-size:30px;margin:2px 0}.round-results{animation:none}

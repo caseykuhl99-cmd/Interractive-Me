@@ -30,8 +30,14 @@
     participantName.hidden = !name;
   }
   function randomUsername() {
-    const bytes = crypto.getRandomValues(new Uint8Array(6));
-    return "Tractor-" + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const equipment = ["Tractor", "Combine", "Loader", "Planter", "Sprayer", "Baler", "Seeder", "Dozer", "Grader", "Scraper", "Windrower", "Harvester", "Excavator", "Backhoe", "Spreader", "Mower", "Cultivator"];
+    const characters = ["Kermit", "Piggy", "Fozzie", "Gonzo", "Animal", "Beaker", "Rizzo", "Rowlf", "Scooter", "Waldorf", "Statler", "Janice", "Pepe", "Bunsen", "Camilla", "Zoot", "Floyd", "DrTeeth", "Sam"];
+    const pick = limit => {
+      const value = new Uint32Array(1), ceiling = Math.floor(0x100000000 / limit) * limit;
+      do { crypto.getRandomValues(value); } while (value[0] >= ceiling);
+      return value[0] % limit;
+    };
+    return `${equipment[pick(equipment.length)]}-${characters[pick(characters.length)]}-${pick(99) + 1}`;
   }
   function localAction(action, name, answer) {
     const data = JSON.parse(localStorage.getItem(demoKey) || '{"sessions":{}}');
@@ -81,7 +87,7 @@
   }
   function tractor(driver = "", facing = "left") {
     const right = facing === "right";
-    return `<svg class="tractor-svg" viewBox="0 0 230 160" aria-hidden="true"><g class="tractor-body"><g${right ? ' transform="translate(230 0) scale(-1 1)"' : ""}><rect x="58" y="27" width="9" height="42" rx="3" fill="#2c2f2b"/><path d="M110 20h70l5 8v62h-75z" fill="#2e6d2a"/><path d="M118 29h58v38h-58z" fill="#b9e1ef" opacity=".75"/>${driver ? `<path class="seat" d="M158 49h11v25h-25v-7h14z" fill="#5c4434"/><g class="driver ${driver}"><circle cx="151" cy="45" r="11" fill="#e6b38e"/><path d="M139 40c3-11 21-12 25 0z" fill="#2f6b2c"/><circle cx="147" cy="45" r="1.4" fill="#1d2520"/><circle cx="155" cy="45" r="1.4" fill="#1d2520"/><path class="mouth" d="${driver === "happy" ? "M146 50q5 4 10 0" : driver === "uncomfortable" ? "M146 51h10" : "M146 52q5-4 10 0"}" stroke="#7d3d2c" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M138 62c2-7 24-7 26 0v9h-26z" fill="#4b6cb7"/><g class="sweat"><path d="M165 36q4 5 0 8q-4-3 0-8z" fill="#6fc8ff"/><path d="M169 47q3 4 0 6q-3-2 0-6z" fill="#6fc8ff"/></g></g>` : ""}<path d="M22 68h105l8 34H18z" fill="#367c2b"/><path d="M22 68h105v8H22z" fill="#2b6823"/><path d="M106 66h84v38h-84z" fill="#367c2b"/>${right ? "" : `<text x="34" y="93" class="tractor-label">6M 140</text>`}<path d="M10 92h14v13H10z" fill="#ffde00"/><g class="wheel"><circle cx="170" cy="113" r="39" fill="#252622"/><circle cx="170" cy="113" r="20" fill="#ffde00"/><circle cx="170" cy="113" r="7" fill="#7a7100"/></g><g class="wheel"><circle cx="52" cy="124" r="26" fill="#252622"/><circle cx="52" cy="124" r="12" fill="#ffde00"/><circle cx="52" cy="124" r="5" fill="#7a7100"/></g></g>${right ? `<text x="132" y="93" class="tractor-label">6M 140</text>` : ""}</g></svg>`;
+    return `<svg class="tractor-svg" viewBox="0 0 230 160" aria-hidden="true"><g class="tractor-body"><g${right ? ' transform="translate(230 0) scale(-1 1)"' : ""}><rect x="58" y="27" width="9" height="42" rx="3" fill="#2c2f2b"/><path d="M110 20h70l5 8v62h-75z" fill="#2e6d2a"/><path d="M118 29h58v38h-58z" fill="#b9e1ef" opacity=".75"/>${driver ? `<path class="seat" d="M158 49h11v25h-25v-7h14z" fill="#5c4434"/><g class="driver ${driver}"><circle cx="151" cy="45" r="11" fill="#e6b38e"/><path d="M139 40c3-11 21-12 25 0z" fill="#2f6b2c"/><circle cx="147" cy="45" r="1.4" fill="#1d2520"/><circle cx="155" cy="45" r="1.4" fill="#1d2520"/><path class="mouth" d="M146 50q5 4 10 0" stroke="#7d3d2c" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M138 62c2-7 24-7 26 0v9h-26z" fill="#4b6cb7"/><g class="sweat"><path d="M165 36q4 5 0 8q-4-3 0-8z" fill="#6fc8ff"/><path d="M169 47q3 4 0 6q-3-2 0-6z" fill="#6fc8ff"/></g></g>` : ""}<path d="M22 68h105l8 34H18z" fill="#367c2b"/><path d="M22 68h105v8H22z" fill="#2b6823"/><path d="M106 66h84v38h-84z" fill="#367c2b"/>${right ? "" : `<text x="34" y="93" class="tractor-label">6M 140</text>`}<path d="M10 92h14v13H10z" fill="#ffde00"/><g class="wheel"><circle cx="170" cy="113" r="39" fill="#252622"/><circle cx="170" cy="113" r="20" fill="#ffde00"/><circle cx="170" cy="113" r="7" fill="#7a7100"/></g><g class="wheel"><circle cx="52" cy="124" r="26" fill="#252622"/><circle cx="52" cy="124" r="12" fill="#ffde00"/><circle cx="52" cy="124" r="5" fill="#7a7100"/></g></g>${right ? `<text x="132" y="93" class="tractor-label">6M 140</text>` : ""}</g></svg>`;
   }
   function tractorRear(driver = "happy") {
     const tire = x => `<g class="rear-tire"><rect x="${x}" y="78" width="46" height="98" rx="14" fill="#252622"/>${[92, 108, 124, 140, 156].map(y => `<path d="M${x + 4} ${y}h38" stroke="#3a3b36" stroke-width="5"/>`).join("")}</g>`;
@@ -91,10 +97,10 @@
     return `<svg class="person ${extra}" viewBox="0 0 70 130" aria-hidden="true"><circle cx="35" cy="20" r="13" fill="#e6b38e"/><path d="M21 15c4-14 25-14 29 0z" fill="#2f6b2c"/><path d="M47 15h12v3H47z" fill="#ffde00"/><circle cx="31" cy="21" r="1.5" fill="#1d2520"/><circle cx="40" cy="21" r="1.5" fill="#1d2520"/><path d="M29 26q6 6 13 0" stroke="#7d3d2c" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M20 38q15-8 30 0l4 45H16z" fill="#4b6cb7"/><path class="arm left" d="M21 43l-15 22" stroke="#e6b38e" stroke-width="7" stroke-linecap="round"/><path class="arm right" d="M49 43l15 22" stroke="#e6b38e" stroke-width="7" stroke-linecap="round"/><path class="leg left" d="M27 82l-5 40" stroke="#283a55" stroke-width="9" stroke-linecap="round"/><path class="leg right" d="M43 82l5 40" stroke="#283a55" stroke-width="9" stroke-linecap="round"/></svg>`;
   }
   function sceneMarkup(kind, message) {
-    if (kind === "purchase") return `<div class="stage scene-purchase"><div class="phase phase-dealer"><div class="sun"></div><div class="dealer"><span>GREEN TRACTOR SALES</span></div><div class="ground"></div><div class="actor dealer-tractor">${tractor("", "right")}<span class="sold">SOLD!</span></div><div class="actor buyer">${person("excited")}</div><i class="confetti c1"></i><i class="confetti c2"></i><i class="confetti c3"></i><i class="confetti c4"></i><div class="bubble buy-bubble">It's mine!</div></div><div class="phase phase-field"><div class="sun"></div><div class="hills"></div><div class="farmhouse" aria-hidden="true"></div><div class="field-rows"></div><div class="actor field-tractor">${tractor("uncomfortable", "right")}</div><div class="bubble seat-bubble">?</div></div></div>`;
-    if (kind === "shed") return `<div class="stage scene-shed"><div class="ground"></div><div class="shed"><div class="shed-roof"></div><div class="shed-door"></div></div><div class="actor shed-tractor">${tractor("climbed")}</div><div class="actor walker">${person("walking")}</div><div class="bubble click-bubble">Click… click…</div><i class="smoke s1"></i><i class="smoke s2"></i></div>`;
-    if (kind === "night") return `<div class="stage scene-night"><div class="sky"></div><div class="sunset"></div><div class="moon"></div>${Array.from({ length: 14 }, (_, i) => `<i class="star" style="--x:${(i * 37) % 96 + 2}%;--y:${(i * 23) % 44 + 5}%;--d:${(i % 5) * .5}s"></i>`).join("")}<div class="hills night-hills"></div><div class="actor night-tractor">${tractor("seated")}</div><div class="bubble dark-bubble">It's getting dark…</div></div>`;
-    return `<div class="stage scene-final"><div class="sun"></div><div class="horizon"></div><div class="green-field"></div><div class="actor final-tractor">${tractorRear("happy")}</div><div class="stage-message"><strong>${message}</strong></div></div>`;
+    if (kind === "purchase") return `<div class="stage scene-purchase"><div class="phase phase-dealer"><div class="sun"></div><div class="dealer"><span>GREEN TRACTOR SALES</span></div><div class="ground"></div><div class="actor dealer-tractor">${tractor("", "right")}<span class="sold">SOLD!</span></div><div class="actor buyer">${person("excited")}<div class="bubble buy-bubble">?</div></div><i class="confetti c1"></i><i class="confetti c2"></i><i class="confetti c3"></i><i class="confetti c4"></i></div><div class="phase phase-field"><div class="sun"></div><div class="hills"></div><div class="farmhouse" aria-hidden="true"></div><div class="field-rows"></div><div class="actor field-tractor">${tractor("uncomfortable", "right")}<div class="bubble seat-bubble">?</div></div></div></div>`;
+    if (kind === "shed") return `<div class="stage scene-shed"><div class="ground"></div><div class="shed"><div class="shed-roof"></div><div class="shed-door"></div></div><div class="actor shed-tractor">${tractor("climbed")}<div class="bubble click-bubble">?</div></div><div class="actor walker">${person("walking")}<span class="walker-question" aria-hidden="true">?</span></div><i class="smoke s1"></i><i class="smoke s2"></i></div>`;
+    if (kind === "night") return `<div class="stage scene-night"><div class="sky"></div><div class="sunset"></div><div class="moon"></div>${Array.from({ length: 14 }, (_, i) => `<i class="star" style="--x:${(i * 37) % 96 + 2}%;--y:${(i * 23) % 44 + 5}%;--d:${(i % 5) * .5}s"></i>`).join("")}<div class="hills night-hills"></div><div class="actor night-tractor">${tractor("seated")}<div class="bubble dark-bubble">?</div></div></div>`;
+    return `<div class="stage scene-final"><div class="sun"></div><div class="horizon"></div><div class="green-field"></div><div class="actor final-tractor">${tractorRear("happy")}<span class="rear-question" aria-hidden="true">?</span></div><div class="stage-message"><strong>${message}</strong></div></div>`;
   }
   function stageMarkup(kind, message = "") {
     return `<div class="stage-wrap${reducedMotion ? " reduce" : ""}">${sceneMarkup(kind, message)}</div>`;
@@ -107,14 +113,15 @@
       event.preventDefault();
       await run(async () => {
         let name;
-        for (let attempt = 0; attempt < 5; attempt++) {
+        for (let attempt = 0; attempt < 20; attempt++) {
           name = randomUsername();
           token = crypto.randomUUID();
           try {
             state = await action("join", name);
             break;
           } catch (error) {
-            if (error.message !== "That username is already in use. Please choose another." || attempt === 4) throw error;
+            if (error.message !== "That username is already in use. Please choose another.") throw error;
+            if (attempt === 19) throw Error("Unable to assign an available username. Please try again.");
           }
         }
         localStorage.setItem(storageKey, token);
