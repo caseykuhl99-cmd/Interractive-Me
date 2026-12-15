@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaderboard | Manuals in the field</title>
+  <link rel="stylesheet" href="style.css?v=20261215-4">
+  <script src="config.js?v=20261215-1"></script>
+  <script defer src="leaderboard.js?v=20261215-1"></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">M</span><span>MANUALS <small>IN THE FIELD</small></span></a><span class="top-label">LEADERBOARD</span></header>
+  <main class="shell admin">
+    <section class="panel">
+      <div class="eyebrow">Study results</div>
+      <h1>Leaderboard</h1>
+      <p class="lead">Top 20 by fastest small-manual average. A participant must complete the study and answer all three small-manual questions correctly to qualify.</p>
+      <p class="hint">Usernames and averages are public. All study sessions are included; results are not filtered by room. Times are displayed to one decimal place and ranked using the unrounded average.</p>
+      <div id="board">
+        <div class="actions">
+          <button class="button" id="refresh" type="button">Refresh</button>
+        </div>
+        <p class="error" id="board-error" role="alert"></p>
+        <div id="results" aria-live="polite"><p class="hint">Loading leaderboard…</p></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
