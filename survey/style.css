@@ -18,3 +18,5 @@
 .driver .sweat{display:none}.seat-bubble,.buy-bubble,.click-bubble,.dark-bubble{font-size:clamp(16px,2.4vw,25px);padding:.25em .5em}.buy-bubble{left:35%;top:-25%}.seat-bubble{left:25%;top:-10%;opacity:1;animation:none}.click-bubble,.dark-bubble{left:60%;top:-10%}
 .walker-question,.rear-question{position:absolute;left:45%;top:-20%;padding:0 .25em;border-radius:8px;background:#fff;color:var(--green);font:800 clamp(16px,2.4vw,25px) "Space Grotesk",sans-serif}
 .animation-panel>.result-grid{margin:0 0 16px}.animation-panel>.result-grid .metric{padding:12px 16px}.animation-panel>.result-grid .metric strong{font-size:30px;margin:2px 0}.round-results{animation:none}
+.hero-art{padding:18px 0}.art-content{max-width:90%}.art-content .tractor{font-size:175px}.art-content p{font-size:19.25px;line-height:1.35}
+@media(max-width:700px){.art-content .tractor{font-size:129.5px}}
