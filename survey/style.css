@@ -13,3 +13,9 @@
 .reduce .phase-dealer,.reduce .walker,.reduce .sunset,.reduce .smoke,.reduce .buy-bubble,.reduce .confetti{display:none}.reduce .phase-field,.reduce .climbed,.reduce .sky,.reduce .star,.reduce .bubble,.reduce .stage-message{opacity:1!important}.reduce .moon{opacity:1;transform:none}.reduce .final-tractor{left:49%;bottom:54%;width:2%}
 @media(max-width:700px){.stage{aspect-ratio:4/3}.scene-actions{align-items:stretch}.scene-actions .button{width:100%}.bubble{font-size:12px}.stage-message strong{font-size:19px}}
 .farmhouse{position:absolute;left:9%;bottom:47%;width:11%;height:13%;background:#c94c3a;border:3px solid #fff}.farmhouse:before{content:'';position:absolute;left:-18%;right:-18%;top:-70%;height:72%;background:#77382e;clip-path:polygon(50% 0,100% 100%,0 100%)}.farmhouse:after{content:'';position:absolute;left:38%;bottom:0;width:24%;height:55%;background:#fff}
+.topbar{position:sticky;top:0;z-index:10}.participant-name{font-weight:700;color:var(--green);font-size:clamp(12px,2.2vw,16px);text-align:right;overflow-wrap:anywhere;max-width:60%}
+.username-label{font-size:20px}.username-field{display:flex;align-items:center;gap:10px}.username-arrow{color:var(--green2);font-size:32px;line-height:1;animation:arrow-blink 1s ease-in-out infinite}.username-field input{min-width:0}
+.uncomfortable .sweat{display:none}.seat-bubble{font-size:clamp(20px,3vw,30px)}
+.animation-panel>.result-grid{margin:0 0 16px}.animation-panel>.result-grid .metric{padding:12px 16px}.animation-panel>.result-grid .metric strong{font-size:30px;margin:2px 0}.round-results{animation:none}
+@keyframes arrow-blink{50%{opacity:.2}}
+@media(prefers-reduced-motion:reduce){.username-arrow{opacity:1}}

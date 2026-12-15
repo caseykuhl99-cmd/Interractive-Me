@@ -3,9 +3,11 @@
   const config = window.SURVEY_CONFIG;
   const live = Boolean(config.supabaseUrl && config.supabaseAnonKey);
   const storageKey = "manual-study-session-v1";
+  const usernameKey = storageKey + "-username";
   const demoKey = "manual-study-demo-v1";
   const app = document.getElementById("app");
   const mode = document.getElementById("mode");
+  const participantName = document.getElementById("participant-name");
   const tasks = [
     { scene: "purchase", duration: 14250, caption: "An excited customer buys a new green 6M 140, takes it home, and heads to the field, but the seat position is uncomfortable.", question: "Where do you find seat adjustment?" },
     { scene: "shed", duration: 10500, caption: "The customer walks to the tractor parked in the shed, climbs in, and turns the key, but the engine won't turn over.", question: "Where do you find help when the engine isn't starting?" },
@@ -14,12 +16,18 @@
   const answers = [["90A-2", "691"], ["300A-3", "961"], ["90G-4", "708"], ["05-13", "62"], ["08-3", "441"], ["05-285", "334"]];
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let token = localStorage.getItem(storageKey);
+  let username = token ? localStorage.getItem(usernameKey) : null;
   let state = null, timer = null, sceneTimer = null, busy = false, screen = "", interrupted = false, interruptedIndex = null;
-  mode.className = "mode" + (live ? " live" : "");
-  mode.textContent = live ? "CONNECTED STUDY · Responses are saved to the study database." : "LOCAL PREVIEW ONLY · Responses stay in this browser and are not shared or centrally saved.";
+  mode.hidden = live;
+  mode.textContent = "LOCAL PREVIEW ONLY · Responses stay in this browser and are not shared or centrally saved.";
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function showUsername(name) {
+    username = name;
+    participantName.textContent = name ? `Username: ${name}` : "";
+    participantName.hidden = !name;
   }
   function localAction(action, name, answer) {
     const data = JSON.parse(localStorage.getItem(demoKey) || '{"sessions":{}}');
@@ -69,7 +77,7 @@
   }
   function tractor(driver = "", facing = "left") {
     const right = facing === "right";
-    return `<svg class="tractor-svg" viewBox="0 0 230 160" aria-hidden="true"><g class="tractor-body"><g${right ? ' transform="translate(230 0) scale(-1 1)"' : ""}><rect x="58" y="27" width="9" height="42" rx="3" fill="#2c2f2b"/><path d="M110 20h70l5 8v62h-75z" fill="#2e6d2a"/><path d="M118 29h58v38h-58z" fill="#b9e1ef" opacity=".75"/>${driver ? `<path class="seat" d="M158 49h11v25h-25v-7h14z" fill="#5c4434"/><g class="driver ${driver}"><circle cx="151" cy="45" r="11" fill="#e6b38e"/><path d="M139 40c3-11 21-12 25 0z" fill="#2f6b2c"/><circle cx="147" cy="45" r="1.4" fill="#1d2520"/><circle cx="155" cy="45" r="1.4" fill="#1d2520"/><path class="mouth" d="${driver === "happy" ? "M146 50q5 4 10 0" : "M146 52q5-4 10 0"}" stroke="#7d3d2c" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M138 62c2-7 24-7 26 0v9h-26z" fill="#4b6cb7"/><g class="sweat"><path d="M165 36q4 5 0 8q-4-3 0-8z" fill="#6fc8ff"/><path d="M169 47q3 4 0 6q-3-2 0-6z" fill="#6fc8ff"/></g></g>` : ""}<path d="M22 68h105l8 34H18z" fill="#367c2b"/><path d="M22 68h105v8H22z" fill="#2b6823"/><path d="M106 66h84v38h-84z" fill="#367c2b"/>${right ? "" : `<text x="34" y="93" class="tractor-label">6M 140</text>`}<path d="M10 92h14v13H10z" fill="#ffde00"/><g class="wheel"><circle cx="170" cy="113" r="39" fill="#252622"/><circle cx="170" cy="113" r="20" fill="#ffde00"/><circle cx="170" cy="113" r="7" fill="#7a7100"/></g><g class="wheel"><circle cx="52" cy="124" r="26" fill="#252622"/><circle cx="52" cy="124" r="12" fill="#ffde00"/><circle cx="52" cy="124" r="5" fill="#7a7100"/></g></g>${right ? `<text x="132" y="93" class="tractor-label">6M 140</text>` : ""}</g></svg>`;
+    return `<svg class="tractor-svg" viewBox="0 0 230 160" aria-hidden="true"><g class="tractor-body"><g${right ? ' transform="translate(230 0) scale(-1 1)"' : ""}><rect x="58" y="27" width="9" height="42" rx="3" fill="#2c2f2b"/><path d="M110 20h70l5 8v62h-75z" fill="#2e6d2a"/><path d="M118 29h58v38h-58z" fill="#b9e1ef" opacity=".75"/>${driver ? `<path class="seat" d="M158 49h11v25h-25v-7h14z" fill="#5c4434"/><g class="driver ${driver}"><circle cx="151" cy="45" r="11" fill="#e6b38e"/><path d="M139 40c3-11 21-12 25 0z" fill="#2f6b2c"/><circle cx="147" cy="45" r="1.4" fill="#1d2520"/><circle cx="155" cy="45" r="1.4" fill="#1d2520"/><path class="mouth" d="${driver === "happy" ? "M146 50q5 4 10 0" : driver === "uncomfortable" ? "M146 51h10" : "M146 52q5-4 10 0"}" stroke="#7d3d2c" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M138 62c2-7 24-7 26 0v9h-26z" fill="#4b6cb7"/><g class="sweat"><path d="M165 36q4 5 0 8q-4-3 0-8z" fill="#6fc8ff"/><path d="M169 47q3 4 0 6q-3-2 0-6z" fill="#6fc8ff"/></g></g>` : ""}<path d="M22 68h105l8 34H18z" fill="#367c2b"/><path d="M22 68h105v8H22z" fill="#2b6823"/><path d="M106 66h84v38h-84z" fill="#367c2b"/>${right ? "" : `<text x="34" y="93" class="tractor-label">6M 140</text>`}<path d="M10 92h14v13H10z" fill="#ffde00"/><g class="wheel"><circle cx="170" cy="113" r="39" fill="#252622"/><circle cx="170" cy="113" r="20" fill="#ffde00"/><circle cx="170" cy="113" r="7" fill="#7a7100"/></g><g class="wheel"><circle cx="52" cy="124" r="26" fill="#252622"/><circle cx="52" cy="124" r="12" fill="#ffde00"/><circle cx="52" cy="124" r="5" fill="#7a7100"/></g></g>${right ? `<text x="132" y="93" class="tractor-label">6M 140</text>` : ""}</g></svg>`;
   }
   function tractorRear(driver = "happy") {
     const tire = x => `<g class="rear-tire"><rect x="${x}" y="78" width="46" height="98" rx="14" fill="#252622"/>${[92, 108, 124, 140, 156].map(y => `<path d="M${x + 4} ${y}h38" stroke="#3a3b36" stroke-width="5"/>`).join("")}</g>`;
@@ -79,7 +87,7 @@
     return `<svg class="person ${extra}" viewBox="0 0 70 130" aria-hidden="true"><circle cx="35" cy="20" r="13" fill="#e6b38e"/><path d="M21 15c4-14 25-14 29 0z" fill="#2f6b2c"/><path d="M47 15h12v3H47z" fill="#ffde00"/><circle cx="31" cy="21" r="1.5" fill="#1d2520"/><circle cx="40" cy="21" r="1.5" fill="#1d2520"/><path d="M29 26q6 6 13 0" stroke="#7d3d2c" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M20 38q15-8 30 0l4 45H16z" fill="#4b6cb7"/><path class="arm left" d="M21 43l-15 22" stroke="#e6b38e" stroke-width="7" stroke-linecap="round"/><path class="arm right" d="M49 43l15 22" stroke="#e6b38e" stroke-width="7" stroke-linecap="round"/><path class="leg left" d="M27 82l-5 40" stroke="#283a55" stroke-width="9" stroke-linecap="round"/><path class="leg right" d="M43 82l5 40" stroke="#283a55" stroke-width="9" stroke-linecap="round"/></svg>`;
   }
   function sceneMarkup(kind, message) {
-    if (kind === "purchase") return `<div class="stage scene-purchase"><div class="phase phase-dealer"><div class="sun"></div><div class="dealer"><span>GREEN TRACTOR SALES</span></div><div class="ground"></div><div class="actor dealer-tractor">${tractor("", "right")}<span class="sold">SOLD!</span></div><div class="actor buyer">${person("excited")}</div><i class="confetti c1"></i><i class="confetti c2"></i><i class="confetti c3"></i><i class="confetti c4"></i><div class="bubble buy-bubble">It's mine!</div></div><div class="phase phase-field"><div class="sun"></div><div class="hills"></div><div class="farmhouse" aria-hidden="true"></div><div class="field-rows"></div><div class="actor field-tractor">${tractor("uncomfortable", "right")}</div><div class="bubble seat-bubble">Ugh… this seat!</div></div></div>`;
+    if (kind === "purchase") return `<div class="stage scene-purchase"><div class="phase phase-dealer"><div class="sun"></div><div class="dealer"><span>GREEN TRACTOR SALES</span></div><div class="ground"></div><div class="actor dealer-tractor">${tractor("", "right")}<span class="sold">SOLD!</span></div><div class="actor buyer">${person("excited")}</div><i class="confetti c1"></i><i class="confetti c2"></i><i class="confetti c3"></i><i class="confetti c4"></i><div class="bubble buy-bubble">It's mine!</div></div><div class="phase phase-field"><div class="sun"></div><div class="hills"></div><div class="farmhouse" aria-hidden="true"></div><div class="field-rows"></div><div class="actor field-tractor">${tractor("uncomfortable", "right")}</div><div class="bubble seat-bubble">?</div></div></div>`;
     if (kind === "shed") return `<div class="stage scene-shed"><div class="ground"></div><div class="shed"><div class="shed-roof"></div><div class="shed-door"></div></div><div class="actor shed-tractor">${tractor("climbed")}</div><div class="actor walker">${person("walking")}</div><div class="bubble click-bubble">Click… click…</div><i class="smoke s1"></i><i class="smoke s2"></i></div>`;
     if (kind === "night") return `<div class="stage scene-night"><div class="sky"></div><div class="sunset"></div><div class="moon"></div>${Array.from({ length: 14 }, (_, i) => `<i class="star" style="--x:${(i * 37) % 96 + 2}%;--y:${(i * 23) % 44 + 5}%;--d:${(i % 5) * .5}s"></i>`).join("")}<div class="hills night-hills"></div><div class="actor night-tractor">${tractor("seated")}</div><div class="bubble dark-bubble">It's getting dark…</div></div>`;
     return `<div class="stage scene-final"><div class="sun"></div><div class="horizon"></div><div class="green-field"></div><div class="actor final-tractor">${tractorRear("happy")}</div><div class="stage-message"><strong>${message}</strong></div></div>`;
@@ -89,13 +97,14 @@
   }
   function intro() {
     screen = "intro";
-    app.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">A hands-on classroom study</div><h1>Better manuals.<br>Better moments.</h1><p class="lead">Step into the shoes of a 6M 140 owner and help us understand how quickly you can find the information you need.</p><div class="steps"><span class="chip">01 &nbsp; Large manual</span><span class="chip">02 &nbsp; Small manual</span><span class="chip">⏱ &nbsp; 2 min each</span></div><form id="join"><label class="form-label" for="username">Choose an anonymous username</label><input id="username" maxlength="24" minlength="3" required autocomplete="off" placeholder="e.g. GreenTractor7"><p class="hint">Use a unique nickname. Please don't include your name or other identifying details.</p><p class="error" id="error" role="alert"></p><button class="button" type="submit">Let's get started &nbsp; →</button></form></div><div class="hero-art"><div class="art-content"><span class="tractor" aria-hidden="true">🚜</span><p>THE 6M 140 EXPERIENCE</p></div><div class="art-badge">A little curiosity goes a long way. ↗</div></div></section>`;
+    showUsername(null);
+    app.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">A hands-on classroom study</div><h1>Better manuals.<br>Better moments.</h1><p class="lead">Step into the shoes of a 6M 140 owner and help us understand how quickly you can find the information you need.</p><div class="steps"><span class="chip">01 &nbsp; Large manual</span><span class="chip">02 &nbsp; Small manual</span><span class="chip">⏱ &nbsp; 2 min each</span></div><form id="join"><label class="form-label username-label" for="username">Enter an anonymous username</label><div class="username-field"><span class="username-arrow" aria-hidden="true">→</span><input id="username" maxlength="24" minlength="3" required autocomplete="off" placeholder="e.g. GreenTractor7"></div><p class="hint">Use a unique nickname. Please don't include your name or other identifying details.</p><p class="error" id="error" role="alert"></p><button class="button" type="submit">Let's get started &nbsp; →</button></form></div><div class="hero-art"><div class="art-content"><span class="tractor" aria-hidden="true">🚜</span><p>6M Tractor OM Comparison Survey</p></div><div class="art-badge">A little curiosity goes a long way. ↗</div></div></section>`;
     document.getElementById("join").onsubmit = async event => {
       event.preventDefault();
       const name = document.getElementById("username").value.trim();
       if (!/^[a-zA-Z0-9_-]{3,24}$/.test(name)) { showError("Use 3–24 letters, numbers, underscores, or hyphens."); return; }
       token = crypto.randomUUID();
-      await run(async () => { state = await action("join", name); localStorage.setItem(storageKey, token); scenario(); });
+      await run(async () => { state = await action("join", name); localStorage.setItem(storageKey, token); localStorage.setItem(usernameKey, name); showUsername(name); scenario(); });
     };
   }
   function scenario() {
@@ -151,8 +160,8 @@
   function results(final) {
     screen = "results"; clearInterval(timer); clearTimeout(sceneTimer); localStorage.removeItem(storageKey + "-active");
     const message = final ? "Survey OVER. Thank you for your participation!" : "Thank You! Now let's try the smaller manual!";
-    app.innerHTML = `<section class="panel animation-panel">${stageMarkup("final", message)}<h2 class="sr-only">${message}</h2><div class="round-results"><p class="lead">${final ? "Here's how the two manuals compared for your session." : "Get your small manual ready for the same three tasks."}</p><div class="result-grid">${metric("Large manual · average", state.summaries[0])}${final ? metric("Small manual · average", state.summaries[1]) : ""}</div><p class="hint">Averages include correct answers only. Timeouts and interrupted attempts are excluded. The small-manual goal is every correct answer under 60 seconds.</p>${final ? `<p class="notice">${state.summaries[1].count ? (state.summaries[1].under_60 === state.summaries[1].count ? "All correct small-manual answers were under 60 seconds." : "Not all correct small-manual answers were under 60 seconds.") : "The small-manual goal cannot be evaluated: no correct answers."}</p><button class="button secondary" id="finish">Finish</button>` : `<button class="button" id="next">Continue to small manual &nbsp; →</button>`}</div></section>`;
-    if (final) document.getElementById("finish").onclick = () => { localStorage.removeItem(storageKey); token = null; intro(); };
+    app.innerHTML = `<section class="panel animation-panel"><h2 class="sr-only">${message}</h2><div class="result-grid">${metric("Large manual · average", state.summaries[0])}${final ? metric("Small manual · average", state.summaries[1]) : ""}</div>${stageMarkup("final", message)}<div class="round-results"><p class="lead">${final ? "Here's how the two manuals compared for your session." : "Get your small manual ready for the same three tasks."}</p><p class="hint">Averages include correct answers only. Timeouts and interrupted attempts are excluded. The small-manual goal is every correct answer under 60 seconds.</p>${final ? `<p class="notice">${state.summaries[1].count ? (state.summaries[1].under_60 === state.summaries[1].count ? "All correct small-manual answers were under 60 seconds." : "Not all correct small-manual answers were under 60 seconds.") : "The small-manual goal cannot be evaluated: no correct answers."}</p><button class="button secondary" id="finish">Finish</button>` : `<button class="button" id="next">Continue to small manual &nbsp; →</button>`}</div></section>`;
+    if (final) document.getElementById("finish").onclick = () => { localStorage.removeItem(storageKey); localStorage.removeItem(usernameKey); token = null; intro(); };
     else document.getElementById("next").onclick = scenario;
   }
   function disconnected() {
@@ -184,6 +193,7 @@
     if (screen === "question" || screen === "starting" || interrupted) action("interrupt", null, null, true).catch(() => {});
   });
   if (token) {
+    showUsername(username);
     screen = "loading";
     app.innerHTML = `<section class="panel"><p>Resuming your study…</p><p class="error" id="error" role="alert"></p><button class="button secondary" id="retry">Retry</button></section>`;
     const resume = () => run(async () => {
@@ -193,7 +203,19 @@
       else if (state.index === 3 || state.index >= 6) results(state.index >= 6);
       else scenario();
     });
-    document.getElementById("retry").onclick = resume;
-    resume();
+    if (username) {
+      document.getElementById("retry").onclick = resume;
+      resume();
+    } else {
+      app.innerHTML = `<section class="panel"><h2>Resume your study</h2><p class="hint">Enter your anonymous username again to display it while you resume on this device.</p><form id="restore-name"><label class="form-label username-label" for="username">Enter your anonymous username</label><input id="username" minlength="3" maxlength="24" required autocomplete="off"><p class="error" id="error" role="alert"></p><button class="button" type="submit">Continue</button></form></section>`;
+      document.getElementById("restore-name").onsubmit = event => {
+        event.preventDefault();
+        const name = document.getElementById("username").value.trim();
+        if (!/^[a-zA-Z0-9_-]{3,24}$/.test(name)) { showError("Use 3–24 letters, numbers, underscores, or hyphens."); return; }
+        localStorage.setItem(usernameKey, name);
+        showUsername(name);
+        resume();
+      };
+    }
   } else intro();
 })();

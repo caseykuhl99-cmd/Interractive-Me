@@ -115,11 +115,15 @@ end $$;
 revoke all on function public.study_action(text, uuid, text, text) from public;
 grant execute on function public.study_action(text, uuid, text, text) to anon, authenticated;
 
--- Only aggregate data is exposed without an owner login.
+-- Aggregate data is restricted to the study owner.
 create function public.manual_study_aggregates() returns jsonb
-language sql stable security definer set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $$
-  select jsonb_agg(jsonb_build_object('round', round_no, 'correct_count', correct_count,
+begin
+  if not public.manual_study_is_owner() then
+    raise exception 'Only the study owner can view aggregate results' using errcode = '42501';
+  end if;
+  return (select jsonb_agg(jsonb_build_object('round', round_no, 'correct_count', correct_count,
     'average_ms', average_ms, 'under_60', under_60, 'timeouts', timeouts, 'interrupted', interrupted) order by round_no)
   from (
     select rounds.round_no, count(r.id) filter (where r.status = 'correct') as correct_count,
@@ -130,7 +134,8 @@ as $$
     from (values (0), (1)) rounds(round_no)
     left join public.manual_study_results r on r.question_index / 3 = rounds.round_no
     group by rounds.round_no
-  ) totals
+  ) totals);
+end;
 $$;
-revoke all on function public.manual_study_aggregates() from public;
-grant execute on function public.manual_study_aggregates() to anon, authenticated;
+revoke all on function public.manual_study_aggregates() from public, anon, authenticated;
+grant execute on function public.manual_study_aggregates() to authenticated;
