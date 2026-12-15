@@ -17,7 +17,7 @@
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let token = localStorage.getItem(storageKey);
   let username = token ? localStorage.getItem(usernameKey) : null;
-  let state = null, timer = null, sceneTimer = null, busy = false, screen = "", interrupted = false, interruptedIndex = null;
+  let state = null, timer = null, sceneTimer = null, busy = false, screen = "", interrupted = false, interruptRequest = null;
   mode.hidden = live;
   mode.textContent = "LOCAL PREVIEW ONLY · Responses stay in this browser and are not shared or centrally saved.";
 
@@ -47,8 +47,10 @@
       s = data.sessions[token] = { name, index: 0, started: null, results: [] };
     }
     if (!s) throw Error("This study session could not be found.");
-    if (action === "resume" || action === "interrupt") {
-      if (s.started) { s.results.push({ index: s.index, status: "interrupted" }); s.started = null; }
+    if ((action === "interrupt" || (action === "resume" && s.index < 6)) && (s.index > 0 || s.started)) {
+      s.results.forEach(r => { if (r.status !== "interrupted") { r.elapsed = null; r.invalidated = true; } });
+      s.results.push({ index: Math.min(s.index, 5), status: "interrupted" });
+      s.index = 0; s.started = null;
     } else if (action === "start" && s.index < 6 && !s.started) {
       s.started = Date.now();
     } else if ((action === "answer" || action === "timeout") && s.started) {
@@ -62,10 +64,10 @@
       }
     }
     const summaries = [0, 1].map(round => {
-      const correct = s.index >= (round + 1) * 3 ? s.results.filter(r => r.status === "correct" && Math.floor(r.index / 3) === round) : [];
+      const correct = s.index >= (round + 1) * 3 ? s.results.filter(r => r.status === "correct" && !r.invalidated && Math.floor(r.index / 3) === round) : [];
       return { count: correct.length, average_ms: correct.length ? correct.reduce((sum, r) => sum + r.elapsed, 0) / correct.length : null, under_60: correct.filter(r => r.elapsed < 60000).length };
     });
-    const result = { index: s.index, active: Boolean(s.started), remaining_ms: s.started ? Math.max(0, 120000 - (Date.now() - s.started)) : null, summaries, wrong: Boolean(s.wrong) };
+    const result = { index: s.index, username: s.name, active: Boolean(s.started), remaining_ms: s.started ? Math.max(0, 120000 - (Date.now() - s.started)) : null, summaries, wrong: Boolean(s.wrong) };
     s.wrong = false;
     localStorage.setItem(demoKey, JSON.stringify(data));
     return result;
@@ -127,7 +129,8 @@
         localStorage.setItem(storageKey, token);
         localStorage.setItem(usernameKey, name);
         showUsername(name);
-        scenario();
+        if (document.hidden || !navigator.onLine) { screen = "loading"; disconnected(); }
+        else scenario();
       });
     };
   }
@@ -139,8 +142,8 @@
     const start = () => run(async () => {
       if (screen !== "scenario") return;
       clearTimeout(sceneTimer);
-      screen = "starting"; interruptedIndex = state.index;
-      localStorage.setItem(storageKey + "-active", String(interruptedIndex));
+      screen = "starting";
+      localStorage.setItem(storageKey + "-active", String(state.index));
       try { state = await action("start"); }
       catch (error) { disconnected(); return; }
       if (!interrupted) question();
@@ -189,16 +192,24 @@
     else document.getElementById("next").onclick = scenario;
   }
   function disconnected() {
-    if (screen !== "question" && screen !== "starting" && !interrupted) return;
-    if (!interrupted) interruptedIndex = state.index;
+    if (!token || screen === "intro" || (screen === "loading" && !state) || (screen === "results" && state && state.index >= 6)) return;
+    if (interrupted) return;
     clearInterval(timer); clearTimeout(sceneTimer); interrupted = true; screen = "disconnected";
-    localStorage.setItem(storageKey + "-active", String(interruptedIndex));
-    app.innerHTML = `<section class="panel"><div class="eyebrow">Connection interrupted</div><h2>Let's try that again.</h2><p class="notice" role="alert">ERROR. DISCONNECTED. PLEASE START YOUR QUESTION OVER. CLICK NEXT TO PROCEED.</p><p class="hint">Reconnect first. Next restarts the same question with a fresh two-minute timer.</p><p class="error" id="error" role="alert"></p><button class="button" id="reconnect">Next &nbsp; →</button></section>`;
+    localStorage.setItem(storageKey + "-active", "interrupted");
+    if (navigator.onLine) {
+      interruptRequest = action("interrupt").catch(() => null);
+    }
+    app.innerHTML = `<section class="panel"><div class="eyebrow">Connection interrupted</div><h2>Let's start over.</h2><p class="notice" role="alert">ERROR. DISCONNECTED. PLEASE START YOUR QUESTION OVER. CLICK NEXT TO PROCEED.</p><p class="hint">Reconnect first. Next restarts the entire study and clears the previous times.</p><p class="error" id="error" role="alert"></p><button class="button" id="reconnect">Next &nbsp; →</button></section>`;
     document.getElementById("reconnect").onclick = () => run(async () => {
       if (!navigator.onLine) throw Error("Still offline. Reconnect before continuing.");
-      state = await action("resume");
-      if (state.index !== interruptedIndex) { interrupted = false; advance(); return; }
-      state = await action("start"); interrupted = false; question();
+      if (interruptRequest) await interruptRequest;
+      state = await action("interrupt");
+      if (state.username) {
+        localStorage.setItem(usernameKey, state.username);
+        showUsername(state.username);
+      }
+      interrupted = false;
+      scenario();
     });
   }
   function showError(message) { const el = document.getElementById("error"); if (el) el.textContent = message; }
@@ -212,34 +223,39 @@
     } finally { busy = false; }
   }
   window.addEventListener("offline", disconnected);
-  document.addEventListener("visibilitychange", () => { if (document.hidden && (screen === "question" || screen === "starting")) disconnected(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) disconnected(); });
   window.addEventListener("pagehide", () => {
-    if (screen === "question" || screen === "starting" || interrupted) action("interrupt", null, null, true).catch(() => {});
+    if (token && screen !== "intro" && !(screen === "loading" && !state) && !(screen === "results" && state && state.index >= 6)) {
+      localStorage.setItem(storageKey + "-active", "interrupted");
+      action("interrupt", null, null, true).catch(() => {});
+    }
   });
   if (token) {
     showUsername(username);
     screen = "loading";
     app.innerHTML = `<section class="panel"><p>Resuming your study…</p><p class="error" id="error" role="alert"></p><button class="button secondary" id="retry">Retry</button></section>`;
     const resume = () => run(async () => {
-      const activeIndex = localStorage.getItem(storageKey + "-active");
-      state = await action("resume");
-      if (activeIndex !== null) { interruptedIndex = Number(activeIndex); interrupted = true; disconnected(); }
-      else if (state.index === 3 || state.index >= 6) results(state.index >= 6);
-      else scenario();
+      const wasInterrupted = localStorage.getItem(storageKey + "-active") !== null;
+      try {
+        state = await action(wasInterrupted ? "interrupt" : "resume");
+      } catch (error) {
+        if (error.message !== "This study session could not be found.") throw error;
+        localStorage.removeItem(storageKey);
+        localStorage.removeItem(usernameKey);
+        localStorage.removeItem(storageKey + "-active");
+        token = null; interrupted = false;
+        intro();
+        return;
+      }
+      if (state.username) {
+        localStorage.setItem(usernameKey, state.username);
+        showUsername(state.username);
+      }
+      if (interrupted) return;
+      if (state.index >= 6 && !wasInterrupted) results(true);
+      else disconnected();
     });
-    if (username) {
-      document.getElementById("retry").onclick = resume;
-      resume();
-    } else {
-      app.innerHTML = `<section class="panel"><h2>Resume your study</h2><p class="hint">Enter your previous username to display it while you resume on this device.</p><form id="restore-name"><label class="form-label username-label" for="username">Enter your previous username</label><input id="username" minlength="3" maxlength="24" required autocomplete="off"><p class="error" id="error" role="alert"></p><button class="button" type="submit">Continue</button></form></section>`;
-      document.getElementById("restore-name").onsubmit = event => {
-        event.preventDefault();
-        const name = document.getElementById("username").value.trim();
-        if (!/^[a-zA-Z0-9_-]{3,24}$/.test(name)) { showError("Use 3–24 letters, numbers, underscores, or hyphens."); return; }
-        localStorage.setItem(usernameKey, name);
-        showUsername(name);
-        resume();
-      };
-    }
+    document.getElementById("retry").onclick = resume;
+    resume();
   } else intro();
 })();

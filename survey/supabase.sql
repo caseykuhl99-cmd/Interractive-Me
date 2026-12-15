@@ -23,8 +23,12 @@ create table public.manual_study_results (
   question_index integer not null check (question_index between 0 and 5),
   status text not null check (status in ('correct', 'timeout', 'interrupted')),
   elapsed_ms integer check (elapsed_ms is null or elapsed_ms between 0 and 120000),
+  invalidated boolean not null default false,
   created_at timestamptz not null default now(),
-  check ((status = 'correct' and elapsed_ms is not null) or (status <> 'correct' and elapsed_ms is null))
+  constraint manual_study_results_check check (
+    (invalidated and elapsed_ms is null) or
+    (not invalidated and ((status = 'correct' and elapsed_ms is not null) or (status <> 'correct' and elapsed_ms is null)))
+  )
 );
 
 alter table public.manual_study_sessions enable row level security;
@@ -55,6 +59,7 @@ declare
   normalized text;
   expected text[];
   wrong boolean := false;
+  restarted boolean := false;
   summaries jsonb;
 begin
   if p_token is null then raise exception 'Missing session token'; end if;
@@ -70,9 +75,14 @@ begin
     if not found then raise exception 'This study session could not be found.'; end if;
   end if;
 
-  if p_action in ('resume', 'interrupt') and s.started_at is not null then
-    insert into public.manual_study_results(session_id, question_index, status) values (s.id, s.question_index, 'interrupted');
-    update public.manual_study_sessions set started_at = null where id = s.id returning * into s;
+  if (p_action = 'interrupt' or (p_action = 'resume' and s.question_index < 6))
+     and (s.question_index > 0 or s.started_at is not null) then
+    update public.manual_study_results set elapsed_ms = null, invalidated = true
+      where session_id = s.id and not invalidated and status <> 'interrupted';
+    insert into public.manual_study_results(session_id, question_index, status)
+      values (s.id, least(s.question_index, 5), 'interrupted');
+    update public.manual_study_sessions set question_index = 0, started_at = null where id = s.id returning * into s;
+    restarted := true;
   elsif p_action = 'start' then
     if s.question_index >= 6 then raise exception 'Study already completed'; end if;
     if s.started_at is null then
@@ -100,15 +110,15 @@ begin
 
   select jsonb_agg(jsonb_build_object('count', correct_count, 'average_ms', average_ms, 'under_60', under_60) order by round_no)
   into summaries from (
-    select rounds.round_no, count(r.id) filter (where r.status = 'correct') as correct_count,
-      avg(r.elapsed_ms) filter (where r.status = 'correct') as average_ms,
-      count(r.id) filter (where r.status = 'correct' and r.elapsed_ms < 60000) as under_60
+    select rounds.round_no, count(r.id) filter (where r.status = 'correct' and not r.invalidated) as correct_count,
+      avg(r.elapsed_ms) filter (where r.status = 'correct' and not r.invalidated) as average_ms,
+      count(r.id) filter (where r.status = 'correct' and not r.invalidated and r.elapsed_ms < 60000) as under_60
     from (values (0), (1)) as rounds(round_no)
     left join public.manual_study_results r on r.session_id = s.id and r.question_index / 3 = rounds.round_no
       and s.question_index >= (rounds.round_no + 1) * 3
     group by rounds.round_no
   ) totals;
-  return jsonb_build_object('index', s.question_index, 'active', s.started_at is not null,
+  return jsonb_build_object('index', s.question_index, 'username', s.username, 'restarted', restarted, 'active', s.started_at is not null,
     'remaining_ms', case when s.started_at is null then null else greatest(0, 120000 - floor(extract(epoch from (clock_timestamp() - s.started_at)) * 1000)::integer) end,
     'summaries', summaries, 'wrong', wrong);
 end $$;
@@ -126,10 +136,10 @@ begin
   return (select jsonb_agg(jsonb_build_object('round', round_no, 'correct_count', correct_count,
     'average_ms', average_ms, 'under_60', under_60, 'timeouts', timeouts, 'interrupted', interrupted) order by round_no)
   from (
-    select rounds.round_no, count(r.id) filter (where r.status = 'correct') as correct_count,
-      avg(r.elapsed_ms) filter (where r.status = 'correct') as average_ms,
-      count(r.id) filter (where r.status = 'correct' and r.elapsed_ms < 60000) as under_60,
-      count(r.id) filter (where r.status = 'timeout') as timeouts,
+    select rounds.round_no, count(r.id) filter (where r.status = 'correct' and not r.invalidated) as correct_count,
+      avg(r.elapsed_ms) filter (where r.status = 'correct' and not r.invalidated) as average_ms,
+      count(r.id) filter (where r.status = 'correct' and not r.invalidated and r.elapsed_ms < 60000) as under_60,
+      count(r.id) filter (where r.status = 'timeout' and not r.invalidated) as timeouts,
       count(r.id) filter (where r.status = 'interrupted') as interrupted
     from (values (0), (1)) rounds(round_no)
     left join public.manual_study_results r on r.question_index / 3 = rounds.round_no

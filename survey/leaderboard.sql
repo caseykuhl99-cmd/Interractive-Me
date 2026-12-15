@@ -13,7 +13,7 @@ begin
       r.session_id, r.question_index, r.status, r.elapsed_ms
     from public.manual_study_results r
     join public.manual_study_sessions s on s.id = r.session_id
-    where s.question_index = 6 and r.question_index between 3 and 5
+    where s.question_index = 6 and r.question_index between 3 and 5 and not r.invalidated
     order by r.session_id, r.question_index, r.created_at desc, r.id desc
   ),
   eligible as (
